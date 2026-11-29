@@ -2,22 +2,33 @@
 
 FC Clubs Bar is a BUSY Bar companion for club and player statistics and manually timed Clubs sessions.
 
-## Club setup
+## Try club setup
 
-Search EA for a club by name and let the user confirm a match. An official EA Clubs overview link is the fallback. The Bar remembers one club and one favorite player selected from its roster. Users can browse the whole squad and see the favorite's position-appropriate statistics.
+Use Node 24. Build the BUSY Bar package and start the local setup page from this repository.
 
-The preferred setup lets users search and select in a dedicated browser view. [Setup research](docs/SETUP.md) covers the catalog examples and ways the page could save the selection.
+```sh
+npm ci
+npm run build
+npm run setup
+```
 
-## Sessions
+1. Upload `dist/dev.studio149.fcclubsbar.tgz` in the **Apps** tab of the BUSY Bar web interface.
+2. Open `http://127.0.0.1:4173` on the computer running the setup page. Search by club name or paste an official EA Clubs overview link. Choose the club and a favorite player, then click **Copy value**.
+3. Open **Apps → FC Clubs Bar** in the BUSY web interface. Replace the contents of **Club setup** with the copied value, then start or restart the app. The rear display shows the saved club and favorite. Short Back exits.
 
+The setup page reads live EA data for FC27 on `common-gen5`. It runs on your computer and hands one setting to the Bar. Set `FC_CLUBS_SETUP_PORT` to use a different local port. [Setup design](docs/SETUP.md) · [BUSY app management](https://docs.busy.app/bar/apps-and-integrations/manage-apps)
+
+## Planned session tracking
+
+- Show overall club statistics and browse the squad, with position-appropriate statistics for the favorite player.
 - Use the physical Start/Pause button to start and end a session.
 - Check completed league, playoff, and friendly matches about once a minute while the app is open.
 - Show the club's wins, draws, and losses and the players' position-appropriate stats. Outside a session, show overall club and player stats.
 - Offer a setting for an automatic follow-up check after End to reconcile late results from within the session.
 
-## First milestone
+## Verify EA discovery
 
-Start with live EA club search and roster data. The development check uses the FC27 `common-gen5` contract. It resolves the official overview link, loads the roster, and checks that a name search returns the same club. Run it with Node 24.
+The development check resolves an official overview link, loads the roster, and checks that a name search returns the same club.
 
 ```sh
 node scripts/check-ea.mjs '<official EA Clubs overview link>'

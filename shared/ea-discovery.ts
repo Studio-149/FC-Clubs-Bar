@@ -23,6 +23,11 @@ function validClubId(value: unknown): string | undefined {
   return typeof text === "string" && /^[1-9][0-9]*$/.test(text) ? text : undefined;
 }
 
+export function clubRefFromId(value: unknown): ClubRef | undefined {
+  const clubId = validClubId(value);
+  return clubId ? clubRef(clubId) : undefined;
+}
+
 function record(value: unknown): Record<string, unknown> | undefined {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return undefined;
   return value as Record<string, unknown>;
@@ -44,13 +49,17 @@ export function parseClubOverviewLink(input: string): ClubRef {
     const key = entry.slice(0, separator);
     if (key !== "clubId" && key !== "platform") continue;
     if (fields.has(key)) throw new Error("The EA club link repeats a required field.");
-    fields.set(key, decodeURIComponent(entry.slice(separator + 1)));
+    try {
+      fields.set(key, decodeURIComponent(entry.slice(separator + 1)));
+    } catch {
+      throw new Error("Copy the full club overview link from EA.");
+    }
   }
 
   const clubId = validClubId(fields.get("clubId"));
   if (!clubId) throw new Error("The EA overview link is missing a valid club identifier.");
   if (fields.get("platform") !== platform) {
-    throw new Error("This FC27 check requires an EA club link for common-gen5.");
+    throw new Error("Use an FC27 club overview link for current-gen platforms.");
   }
   return clubRef(clubId);
 }

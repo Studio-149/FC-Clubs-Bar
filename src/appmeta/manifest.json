@@ -1,0 +1,9 @@
+{
+  "format_version": 1,
+  "id": "dev.studio149.fcclubsbar",
+  "name": "FC Clubs Bar",
+  "version": "0.1.0",
+  "api_version": "27.12.0",
+  "description": "Club and player stats on BUSY Bar",
+  "author": "Studio 149"
+}

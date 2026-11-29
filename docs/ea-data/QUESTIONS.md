@@ -2,7 +2,7 @@
 
 ## Club setup
 
-- The preferred flow is a dedicated browser page to find the club and choose a favorite. Should the page give users one value to paste into the Apps tab, or should it save directly to the Bar? See the [catalog examples and save options](../SETUP.md).
+- Where should the dedicated one-paste setup page run when it is ready for a public release? The review build runs locally. [Setup design](../SETUP.md)
 - Should the first release target the mobile app's current FC27 `common-gen5` contract? Are any other editions or platforms needed at launch?
 
 ## Sessions and device testing

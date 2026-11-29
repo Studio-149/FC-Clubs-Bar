@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Club setup · FC Clubs Bar</title>
+  <link rel="icon" href="/club-icon.png" type="image/png">
+  <link rel="stylesheet" href="/setup.css">
+  <script src="/setup.js" type="module"></script>
+</head>
+<body>
+  <header class="shell header">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      FC Clubs Bar
+    </a>
+    <span class="compatibility">FC27 · Current gen</span>
+  </header>
+
+  <main class="shell">
+    <div class="intro">
+      <h1>Club setup</h1>
+      <p>Find your club and choose the player you want to follow on BUSY Bar.</p>
+    </div>
+
+    <div class="layout">
+      <div class="workflow">
+        <section class="panel" id="find" aria-labelledby="find-title">
+          <h2 id="find-title">Find your club</h2>
+          <form id="search">
+            <label for="club-name">Club name</label>
+            <div class="input-row">
+              <input id="club-name" name="name" type="search" required maxlength="120" autocomplete="off" placeholder="Enter a club name">
+              <button type="submit" class="primary">Search</button>
+            </div>
+          </form>
+          <p id="find-status" class="status" role="status"></p>
+          <ul id="clubs" class="results" aria-label="Matching clubs" hidden></ul>
+
+          <details id="link-option">
+            <summary>Use an EA club link</summary>
+            <form id="open-link">
+              <label for="club-link">Official EA Clubs overview link</label>
+              <div class="input-row">
+                <input id="club-link" name="link" type="url" required maxlength="2048" autocomplete="off" placeholder="https://www.ea.com/…">
+                <button type="submit" class="secondary">Find club</button>
+              </div>
+            </form>
+          </details>
+        </section>
+
+        <section class="panel" id="favorite" aria-labelledby="favorite-title" hidden>
+          <div class="section-header">
+            <h2 id="favorite-title" tabindex="-1">Choose your favorite</h2>
+            <button id="change-club" class="text-button" type="button">Change club</button>
+          </div>
+          <p class="club-label" id="selected-club"></p>
+          <fieldset id="roster" class="roster">
+            <legend>Players</legend>
+            <div id="players" class="players"></div>
+          </fieldset>
+          <p id="roster-status" class="status" role="status"></p>
+        </section>
+
+        <section class="panel save-panel" id="save" aria-labelledby="save-title" hidden>
+          <h2 id="save-title">Save to your Bar</h2>
+          <label for="setup-value">Club setup value</label>
+          <div class="input-row">
+            <input id="setup-value" type="text" readonly spellcheck="false">
+            <button id="copy-setup" type="button" class="primary">Copy value</button>
+          </div>
+          <p id="copy-status" class="status" role="status"></p>
+        </section>
+      </div>
+
+      <aside class="panel instructions" aria-labelledby="instructions-title">
+        <div class="display" aria-hidden="true"><span>FC CLUBS</span><i></i></div>
+        <h2 id="instructions-title">On your BUSY Bar</h2>
+        <ol>
+          <li>Open <strong>Apps</strong> in the BUSY web interface and choose <strong>FC Clubs Bar</strong>.</li>
+          <li>Replace the contents of <strong>Club setup</strong> with the copied value.</li>
+          <li>Start or restart the app to see your club and favorite.</li>
+        </ol>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
