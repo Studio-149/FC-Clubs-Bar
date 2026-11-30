@@ -59,8 +59,21 @@ function main(): void {
   let stopped = false;
   let drawing = false;
   let redrawQueued = false;
+  let drawn = new Set<string>();
   let message: Extract<SetupScreen, { kind: "message" }> | undefined;
   let overview: Overview | undefined;
+
+  async function draw(elements: ReturnType<typeof overviewScreen>): Promise<void> {
+    const next = new Set(elements.map((element) => element.id));
+    const removed = Array.from(drawn).filter((id) => !next.has(id));
+    if (removed.length) {
+      await device.DisplayClear({ application_name: manifest.id, element_ids: removed });
+      for (const id of removed) drawn.delete(id);
+    }
+    if (stopped) return;
+    await device.DisplayDraw({ application_name: manifest.id, priority: 50, elements });
+    drawn = next;
+  }
 
   function redraw(): void {
     if (stopped) return;
@@ -71,7 +84,7 @@ function main(): void {
     const elements = overview ? overviewScreen(overview) : message && messageScreen(message.heading, message.lines);
     if (!elements) return;
     drawing = true;
-    void device.DisplayDraw({ application_name: manifest.id, priority: 50, elements })
+    void draw(elements)
       .catch((error: unknown) => console.error(`${manifest.id}: ${String(error)}`))
       .finally(() => {
         drawing = false;
