@@ -22,9 +22,11 @@ The setup page reads live EA data for FC27 on `common-gen5`. It runs on your com
 
 The Bar fetches the club's W/D/L record and current roster from EA when the app starts. The front shows wins, draws, and losses in separate columns. Turn the wheel clockwise to open the favorite first, then browse the squad and return to the club. The front player page shows the player's name, goals, assists, and a position-specific percentage where available. The rear has room for full labels and the favorite indicator. Short Back exits.
 
+Press the wheel once to see matches and win rate for the club, or appearances and goals plus assists per match for a player. Press it again to return to the overview. Turning the wheel opens the next overview. Club matches and win rate use the displayed W/D/L record. Player details appear when EA supplies appearances.
+
 The front fills the display edge to edge with gradients based on the FC Clubs iOS Electric Blue theme. Wins are teal, draws are indigo, and losses are red. Goals are magenta, assists are mint, and the progress bar uses the player's position color.
 
-The current build uses the same **Club setup** value as version 0.1.0. Upload a newer package through **Update app** in the BUSY Apps tab to carry the selection forward.
+The current build uses the same **Club setup** value as version 0.1.0. Upload a newer package through **Update app** in the BUSY Apps tab to carry the selection forward. To download a review build, sign in to GitHub, open the latest successful run, and download the `.tgz` under **Artifacts**. [Review builds](https://github.com/Studio-149/FC-Clubs-Bar/actions/workflows/review-package.yml)
 
 ## Planned session tracking
 

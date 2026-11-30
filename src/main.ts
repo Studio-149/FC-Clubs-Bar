@@ -3,7 +3,7 @@ import { loadClubRecord, loadPlayerStats, type PlayerStats } from "@shared/ea-di
 import { decodeSetupValue, type ClubSetup } from "@shared/setup-value";
 import manifest from "./appmeta/manifest.json";
 import settings from "./appmeta/settings.json";
-import { messageScreen, overviewScreen, type Overview, type Pending } from "./overview-screen";
+import { hasDetails, messageScreen, overviewScreen, type Overview, type Pending } from "./overview-screen";
 
 type SetupScreen =
   | { kind: "configured"; selection: ClubSetup }
@@ -99,9 +99,13 @@ function main(): void {
     if (event.key === "back" && event.action === "short") {
       stopped = true;
       setTimeout(unbind, 0);
+    } else if (event.key === "ok" && event.action === "short" && overview && hasDetails(overview)) {
+      overview.details = !overview.details;
+      redraw();
     } else if (event.key === "encoder" && overview?.players.state === "ready" && overview.players.data.length) {
       const pages = overview.players.data.length + 1;
       overview.page = (overview.page + event.delta + pages) % pages;
+      overview.details = false;
       redraw();
     }
   });
@@ -116,7 +120,7 @@ function main(): void {
     }
 
     const selection = setup.selection;
-    const view: Overview = { selection, club: { state: "loading" }, players: { state: "loading" }, page: 0 };
+    const view: Overview = { selection, club: { state: "loading" }, players: { state: "loading" }, page: 0, details: false };
     overview = view;
     redraw();
     view.club = await receive("club stats", () => loadClubRecord(readEa, selection.club));

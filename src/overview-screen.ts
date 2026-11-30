@@ -8,6 +8,7 @@ export type Overview = {
   club: Pending<ClubRecord>;
   players: Pending<PlayerStats[]>;
   page: number;
+  details: boolean;
 };
 
 type Font = "tiny" | "small" | "normal" | "bold" | "global";
@@ -36,6 +37,7 @@ const fills = {
   red: ["#B04060FF", "#81264BFF"],
   pink: ["#A34693FF", "#682B63FF"],
   cyan: ["#247BA9FF", "#1B4C76FF"],
+  amber: ["#9C611CFF", "#653E18FF"],
 } as const;
 
 function rear(id: string, text: string, y: number, font: Font, color = white) {
@@ -94,6 +96,14 @@ function compact(value: number | undefined): string {
 
 function rate(value: number | undefined): string {
   return value === undefined ? "-" : `${Math.round(value)}%`;
+}
+
+function currentPlayer(view: Overview): PlayerStats | undefined {
+  return view.players.state === "ready" ? view.players.data[view.page - 1] : undefined;
+}
+
+export function hasDetails(view: Overview): boolean {
+  return view.page === 0 ? view.club.state === "ready" : currentPlayer(view)?.played !== undefined;
 }
 
 export function messageScreen(heading: string, lines: string[]): ScreenElements {
@@ -166,12 +176,52 @@ function playerScreen(player: PlayerStats, view: Overview) {
     rear("subtitle", title, 20, "small", muted),
     rear("line-1", `Goals ${shown(player.goals)}   Assists ${shown(player.assists)}`, 34, "normal"),
     rear("line-2", details, 50, "normal"), ...meter,
-    rear("hint", "Wheel to browse", 67, "small", muted)];
+    rear("hint", player.played === undefined ? "Wheel to browse" : "OK for player stats", 67, "small", muted)];
+}
+
+type DetailTile = { label: string; value: string; fill: Gradient; accent: string };
+
+function detailTiles(left: DetailTile, right: DetailTile): ScreenElements {
+  const width = frontWidth / 2;
+  return [background(left.fill), card("detail-right", width, width, right.fill),
+    ...[left, right].flatMap(({ label, value, accent }, index) => {
+      const x = index * width;
+      const center = x + width / 2;
+      const wide = value.length > 4;
+      return [frontText(`detail-label-${index}`, label, center, 0, undefined, "tiny", white),
+        frontText(`detail-value-${index}`, value, center, wide ? 7 : 5, undefined, wide ? "small" : "bold", white),
+        strip(`detail-accent-${index}`, x, 15, width, accent)];
+    })];
+}
+
+function clubDetailScreen(name: string, { wins, draws, losses }: ClubRecord): ScreenElements {
+  const matches = wins + draws + losses;
+  const winRate = rate(matches > 0 ? (wins / matches) * 100 : undefined);
+  return [...detailTiles(
+    { label: "MATCHES", value: compact(matches), fill: fills.cyan, accent: theme.accent },
+    { label: "WIN RATE", value: winRate, fill: fills.teal, accent: theme.mint },
+  ), rear("title", name, 5, nameFont(name)),
+  rear("line-1", `Matches played ${matches}`, 23, "normal"),
+  rear("line-2", `Win rate ${winRate}`, 40, "normal"),
+  rear("hint", "OK for club record", 67, "small", muted)];
+}
+
+function playerDetailScreen({ name, played, goals, assists }: PlayerStats): ScreenElements {
+  const perMatch = played && goals !== undefined && assists !== undefined ? (goals + assists) / played : undefined;
+  const contribution = perMatch?.toFixed(2) ?? "-";
+  const frontContribution = perMatch !== undefined && perMatch >= 1000 ? compact(Math.round(perMatch)) : contribution;
+  return [...detailTiles(
+    { label: "PLAYED", value: compact(played), fill: fills.amber, accent: theme.amber },
+    { label: "G+A/GM", value: frontContribution, fill: fills.pink, accent: theme.magenta },
+  ), rear("title", name, 5, nameFont(name)),
+  rear("line-1", `Matches played ${shown(played)}`, 23, "normal"),
+  rear("line-2", `Goals + assists / game ${contribution}`, 40, "small"),
+  rear("hint", "OK for overview", 67, "small", muted)];
 }
 
 export function overviewScreen(view: Overview): ScreenElements {
-  const current = view.players.state === "ready" ? view.players.data[view.page - 1] : undefined;
-  if (current) return playerScreen(current, view);
+  const current = currentPlayer(view);
+  if (current) return view.details ? playerDetailScreen(current) : playerScreen(current, view);
 
   const { club, players, selection } = view;
   const title = rear("title", selection.club.name, 5, nameFont(selection.club.name));
@@ -184,9 +234,11 @@ export function overviewScreen(view: Overview): ScreenElements {
   }
 
   if (club.state === "ready") {
+    if (view.details) return clubDetailScreen(selection.club.name, club.data);
     const { wins, draws, losses } = club.data;
     return [...clubFront(club.data), title,
       rear("line-1", `Wins ${wins}   Draws ${draws}   Losses ${losses}`, 22, "small"),
+      rear("details-hint", "OK for club stats", 32, "tiny", muted),
       rear("subtitle", "FAVORITE", 39, "small", muted), favorite, rear("hint", hint, 67, "small", muted)];
   }
 
