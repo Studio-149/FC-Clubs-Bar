@@ -12,50 +12,60 @@ export type Overview = {
 
 type Font = "tiny" | "small" | "normal" | "bold" | "global";
 type ScreenElements = NonNullable<DisplayDrawParams["elements"]>;
+type Gradient = readonly [string, string];
+const frontWidth = 72;
 const white = "#FFFFFFFF";
 const muted = "#B8B8B8FF";
 
-// Electric Blue and the metric colors come from ClubsTheme and AppThemeTokens on iOS.
+// The metric colors follow the FC Clubs iOS Electric Blue theme.
 const theme = {
   accent: "#3BADF7FF",
-  navy: "#081229FF",
-  midnight: "#030814FF",
-  deepSea: "#082E54FF",
+  ice: "#C6EDFFFF",
+  track: "#222A56FF",
   magenta: "#E36BD9FF",
   mint: "#42FAC2FF",
   amber: "#FFC254FF",
-  slate: "#54638AFF",
-  danger: "#E33B4FFF",
+  lavender: "#A3B6FFFF",
+  coral: "#FF7290FF",
 };
 
+const fills = {
+  blue: ["#285DBAFF", "#173A80FF"],
+  teal: ["#187D67FF", "#13544CFF"],
+  indigo: ["#4A58ACFF", "#32387DFF"],
+  red: ["#B04060FF", "#81264BFF"],
+  pink: ["#A34693FF", "#682B63FF"],
+  cyan: ["#247BA9FF", "#1B4C76FF"],
+} as const;
+
 function rear(id: string, text: string, y: number, font: Font, color = white) {
-  return { id, text, font, color, x: 6, y, width: 136, align: "top_left" as const, type: "text" as const, display: "back" as const, z_index: 2 };
+  return { id, text, font, color, x: 6, y, width: 136, align: "top_left" as const, type: "text" as const, display: "back" as const, z_index: 3 };
 }
 
 function frontText(
   id: string, text: string, x: number, y: number, width: number | undefined, font: Font, color: string,
   align: "top_left" | "top_mid" | "center" = "top_mid",
 ) {
-  return { id, text, x, y, width, font, color, align, type: "text" as const, display: "front" as const, z_index: 2 };
+  return { id, text, x, y, width, font, color, align, type: "text" as const, display: "front" as const, z_index: 3 };
 }
 
-function card(id: string, x: number, width: number, top: string, bottom = theme.midnight) {
-  return { id, x, y: 0, width, height: 16, radius: 2, fill: "gradient_v" as const,
+function card(id: string, x: number, width: number, [top, bottom]: Gradient, layer = 1) {
+  return { id, x, y: 0, width, height: 16, radius: 0, fill: "gradient_v" as const,
     fill_colors: [top, bottom], border_width: 0, align: "top_left" as const,
-    type: "rectangle" as const, display: "front" as const, z_index: 0 };
+    type: "rectangle" as const, display: "front" as const, z_index: layer };
 }
 
-function tint(color: string) {
-  return `${color.slice(0, 7)}70`;
+function background(fill: Gradient) {
+  return card("front-background", 0, frontWidth, fill, 0);
 }
 
 function strip(id: string, x: number, y: number, width: number, color: string, display: "front" | "back" = "front") {
   return { id, x, y, width, height: 1, fill: "solid" as const, fill_colors: [color], border_width: 0,
-    align: "top_left" as const, type: "rectangle" as const, display, z_index: 1 };
+    align: "top_left" as const, type: "rectangle" as const, display, z_index: 2 };
 }
 
 function progress(id: string, x: number, y: number, width: number, value: number, color: string, display: "front" | "back" = "front") {
-  const track = display === "front" ? theme.navy : "#333333FF";
+  const track = display === "front" ? theme.track : "#333333FF";
   const filled = Math.round(width * value / 100);
   const elements = [strip(`${id}-track`, x, y, width, track, display)];
   if (filled > 0) elements.push(strip(id, x, y, filled, color, display));
@@ -86,30 +96,37 @@ function rate(value: number | undefined): string {
 }
 
 export function messageScreen(heading: string, lines: string[]): ScreenElements {
-  return [card("status-card", 1, 70, theme.deepSea),
-    frontText("status", "SETUP", 36, 8, undefined, "bold", theme.accent, "center"), rear("title", heading, 8, "bold"),
+  return [background(fills.blue),
+    frontText("status", "SETUP", 36, 8, undefined, "bold", white, "center"), rear("title", heading, 8, "bold"),
     ...lines.map((line, index) => rear(`help-${index}`, line, 27 + 11 * index, "small"))];
 }
 
 function clubFront({ wins, draws, losses }: ClubRecord) {
+  const columnWidth = frontWidth / 3;
   const columns = [
-    { label: "W", value: wins, color: theme.mint, x: 1 },
-    { label: "D", value: draws, color: theme.slate, x: 25 },
-    { label: "L", value: losses, color: theme.danger, x: 49 },
+    { label: "W", value: wins, color: theme.mint },
+    { label: "D", value: draws, color: theme.lavender },
+    { label: "L", value: losses, color: theme.coral },
   ];
-  return columns.flatMap(({ label, value, color, x }) => [
-    card(`record-card-${label}`, x, 22, tint(color)),
-    frontText(`record-label-${label}`, label, x + 11, 0, undefined, "tiny", white),
-    frontText(`record-value-${label}`, compact(value), x + 11, 5, undefined, "bold", white),
-    strip(`record-accent-${label}`, x + 2, 14, 18, color),
-  ]);
+  return [background(fills.red),
+    card("record-wins", 0, columnWidth, fills.teal),
+    card("record-draws", columnWidth, columnWidth, fills.indigo),
+    ...columns.flatMap(({ label, value, color }, index) => {
+      const x = index * columnWidth;
+      const center = x + columnWidth / 2;
+      const text = compact(value);
+      const wide = text.length > 3;
+      return [frontText(`record-label-${label}`, label, center, 0, undefined, "tiny", white),
+        frontText(`record-value-${label}`, text, center, wide ? 7 : 5, undefined, wide ? "small" : "bold", white),
+        strip(`record-accent-${label}`, x, 15, columnWidth, color)];
+    })];
 }
 
 function featuredStat(player: PlayerStats) {
   switch (player.position) {
-    case "forward": return { short: "SHOT", label: "Shot conversion", value: player.shotSuccess, color: theme.magenta };
-    case "midfielder": return { short: "PASS", label: "Pass success", value: player.passSuccess, color: theme.mint };
-    case "defender": return { short: "TKL", label: "Tackle success", value: player.tackleSuccess, color: theme.accent };
+    case "forward": return { short: "SHOT", label: "Shot conversion", value: player.shotSuccess, color: theme.magenta, fill: fills.pink };
+    case "midfielder": return { short: "PASS", label: "Pass success", value: player.passSuccess, color: theme.mint, fill: fills.teal };
+    case "defender": return { short: "TKL", label: "Tackle success", value: player.tackleSuccess, color: theme.accent, fill: fills.cyan };
   }
 }
 
@@ -117,8 +134,8 @@ function playerScreen(player: PlayerStats, view: Overview) {
   const featured = featuredStat(player);
   const percentage = rate(featured?.value);
   const favorite = player.name === view.selection.favorite;
-  const front: ScreenElements = [card("player-card", 1, featured ? 44 : 70, theme.deepSea),
-    frontName(player.name, featured ? 39 : 65, favorite ? theme.accent : white)];
+  const front: ScreenElements = [background(fills.blue),
+    frontName(player.name, featured ? 40 : 64, favorite ? theme.ice : white)];
   if (player.position === "goalkeeper") {
     front.push(frontText("played", `GP ${compact(player.played)}`, 4, 7, 65, "small", theme.amber, "top_left"));
   } else {
@@ -128,13 +145,16 @@ function playerScreen(player: PlayerStats, view: Overview) {
     );
   }
   if (featured) {
+    const x = 46;
+    const width = frontWidth - x;
+    const center = x + width / 2;
     const widePercentage = percentage.length > 3;
     front.push(
-      card("rate-card", 47, 24, tint(featured.color)),
-      frontText("rate-label", featured.short, 59, 0, undefined, "tiny", white),
-      frontText("rate-value", percentage, 59, widePercentage ? 7 : 5, undefined, widePercentage ? "small" : "bold", white),
+      card("rate-card", x, width, featured.fill),
+      frontText("rate-label", featured.short, center, 0, undefined, "tiny", white),
+      frontText("rate-value", percentage, center, widePercentage ? 7 : 5, undefined, widePercentage ? "small" : "bold", white),
     );
-    if (featured.value !== undefined) front.push(...progress("front-progress", 49, 14, 20, featured.value, featured.color));
+    if (featured.value !== undefined) front.push(...progress("front-progress", x, 15, width, featured.value, featured.color));
   }
 
   const details = featured ? `${featured.label} ${percentage}` : `Played ${shown(player.played)}`;
@@ -170,8 +190,8 @@ export function overviewScreen(view: Overview): ScreenElements {
   }
 
   const loading = club.state === "loading";
-  return [card("status-card", 1, 70, theme.deepSea), frontName(selection.club.name, 65),
-    frontText("status", loading ? "LOADING EA" : "EA UNAVAILABLE", 4, 7, 65, "small", loading ? theme.accent : theme.amber, "top_left"), title,
+  return [background(fills.blue), frontName(selection.club.name, 65),
+    frontText("status", loading ? "LOADING EA" : "EA UNAVAILABLE", 4, 7, 65, "small", loading ? theme.ice : theme.amber, "top_left"), title,
     rear("line-1", loading ? "Loading club stats..." : "EA club stats unavailable", 22, "small"),
     rear("subtitle", "FAVORITE", 39, "small", muted), favorite, rear("hint", hint, 67, "small", muted)];
 }
