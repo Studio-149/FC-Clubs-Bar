@@ -30,10 +30,10 @@ The current build uses the same **Club setup** value as version 0.1.0. Upload a 
 
 ## If the Bar cannot reach EA
 
-Press OK on the club error screen to retry. For a persistent connection error, download `ea-relay.mjs` from the same GitHub build and run it using Node 24 on a computer on the Bar's Wi-Fi network.
+Press OK on the club error screen to retry. For a persistent connection error, download `ea-relay-v2.mjs` from the same GitHub build and run it using Node 24 on a computer on the Bar's Wi-Fi network.
 
 ```sh
-node --use-env-proxy ea-relay.mjs
+node --use-env-proxy ea-relay-v2.mjs
 ```
 
 Paste the address printed by the helper into **EA relay** in the BUSY Apps tab and restart FC Clubs Bar. The helper fetches the club record and roster from EA while it runs. Clear **EA relay** and restart to connect directly again.

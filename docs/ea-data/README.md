@@ -7,6 +7,7 @@
 - A separate live check loaded overall stats and one match each from `leagueMatch` and `playoffMatch`. `friendlyMatch` returned an empty array for the example club. Match completion timing and forfeit interpretation still need validation.
 - The native discovery probe built, loaded four sanitized EA captures through a test server, and exited cleanly on Back in the Lab's BUSY 1.4.1 emulator. The direct probe reached the five-second network timeout in this environment. The physical test target is firmware 1.5.1.
 - The physical Bar loaded the saved club and reported EA unavailable. The 1.5.1 emulator timed out on both direct requests and loaded the live Mature Play FC record and roster through the local EA helper. After starting a stopped helper, pressing OK on the emulator recovered the stats.
+- The Bar reached the helper on the physical test network. Both upstream requests returned HTTP 403 to the helper. The first helper build reported those responses as 502. A curl check on the same Mac ended with an HTTP/2 stream error before any status arrived. The revised helper uses the FC Clubs iOS provider headers and passes through EA's HTTP status. It still needs a retest on that Mac.
 
 ## What to add here
 

@@ -25,8 +25,9 @@ jobs:
           path: dist/dev.studio149.fcclubsbar.tgz
           archive: false
           if-no-files-found: error
+      - run: cp scripts/ea-relay.mjs dist/ea-relay-v2.mjs
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          path: scripts/ea-relay.mjs
+          path: dist/ea-relay-v2.mjs
           archive: false
           if-no-files-found: error
