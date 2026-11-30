@@ -6,6 +6,7 @@
 - The live check resolved the [Mature Play FC overview link](https://www.ea.com/games/ea-sports-fc/clubs/overview?clubId=12927&platform=common-gen5), returned eight player names, and found the same club through both leaderboard search routes.
 - A separate live check loaded overall stats and one match each from `leagueMatch` and `playoffMatch`. `friendlyMatch` returned an empty array for the example club. Match completion timing and forfeit interpretation still need validation.
 - The native discovery probe built, loaded four sanitized EA captures through a test server, and exited cleanly on Back in the Lab's BUSY 1.4.1 emulator. The direct probe reached the five-second network timeout in this environment. The physical test target is firmware 1.5.1.
+- The physical Bar loaded the saved club and reported EA unavailable. The 1.5.1 emulator timed out on both direct requests and loaded the live Mature Play FC record and roster through the local EA helper. After starting a stopped helper, pressing OK on the emulator recovered the stats.
 
 ## What to add here
 

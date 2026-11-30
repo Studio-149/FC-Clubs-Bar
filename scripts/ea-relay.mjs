@@ -1,0 +1,84 @@
+import { createServer } from "node:http";
+import { isIPv4 } from "node:net";
+import { networkInterfaces } from "node:os";
+
+const port = Number(process.env.FC_CLUBS_RELAY_PORT ?? 4174);
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Set FC_CLUBS_RELAY_PORT to a valid port.");
+
+const maxBodyBytes = 32 * 1024;
+const routes = new Map([
+  ["/api/fc/clubs/overallStats", "clubIds"],
+  ["/api/fc/members/stats", "clubId"],
+]);
+
+function isPrivate(address) {
+  if (!isIPv4(address)) return false;
+  const [a, b] = address.split(".").map(Number);
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
+
+const addresses = [...new Set(Object.values(networkInterfaces()).flat()
+  .filter((entry) => !entry.internal && isPrivate(entry.address)).map((entry) => entry.address))];
+const hosts = new Set(["127.0.0.1", ...addresses]);
+
+function send(response, status, body) {
+  response.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Length": Buffer.byteLength(body),
+    "Cache-Control": "no-store",
+  });
+  response.end(body);
+}
+
+const server = createServer(async (request, response) => {
+  const peer = request.socket.remoteAddress;
+  if ((peer !== "127.0.0.1" && !isPrivate(peer)) || !hosts.has(request.headers.host?.split(":")[0])) {
+    send(response, 403, '{"error":"Use the helper address on your local network."}');
+    return;
+  }
+  if (request.method !== "GET") {
+    response.setHeader("Allow", "GET");
+    send(response, 405, '{"error":"Use a GET request."}');
+    return;
+  }
+
+  const url = URL.parse(request.url, "http://localhost");
+  const key = routes.get(url?.pathname);
+  if (!key) {
+    send(response, 404, '{"error":"This path is unavailable."}');
+    return;
+  }
+  const id = url.searchParams.get(key);
+  if (url.searchParams.size !== 2 || url.searchParams.get("platform") !== "common-gen5" || !/^[1-9]\d*$/.test(id ?? "")) {
+    send(response, 400, '{"error":"Choose a current-gen club."}');
+    return;
+  }
+
+  try {
+    const target = new URL(url.pathname, "https://proclubs.ea.com");
+    target.search = new URLSearchParams({ platform: "common-gen5", [key]: id });
+    const upstream = await fetch(target, {
+      headers: { Accept: "application/json", Referer: "https://www.ea.com/" },
+      redirect: "error",
+      signal: AbortSignal.timeout(3_800),
+    });
+    if (!upstream.ok || Number(upstream.headers.get("content-length")) > maxBodyBytes) {
+      await upstream.body?.cancel();
+      throw new Error(`EA response status ${upstream.status}`);
+    }
+    const body = Buffer.from(await upstream.arrayBuffer());
+    if (body.length > maxBodyBytes || !/^application\/json\b/i.test(upstream.headers.get("content-type") ?? "")) {
+      throw new Error("Unexpected EA response");
+    }
+    send(response, 200, body);
+  } catch (error) {
+    console.error(`EA ${url.pathname}: ${error.message}`);
+    send(response, 502, '{"error":"EA did not return these stats."}');
+  }
+});
+
+server.listen(port, "0.0.0.0", () => {
+  console.log("Paste the address for your Bar's Wi-Fi network in the app's EA relay setting.");
+  for (const address of addresses) console.log(`http://${address}:${port}`);
+  if (!addresses.length) console.log("Connect this computer to your local network and restart the helper.");
+});

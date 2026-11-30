@@ -28,6 +28,16 @@ The front fills the display edge to edge with gradients based on the FC Clubs iO
 
 The current build uses the same **Club setup** value as version 0.1.0. Upload a newer package through **Update app** in the BUSY Apps tab to carry the selection forward. To download a review build, sign in to GitHub, open the latest successful run, and download the `.tgz` under **Artifacts**. [Review builds](https://github.com/Studio-149/FC-Clubs-Bar/actions/workflows/review-package.yml)
 
+## If the Bar cannot reach EA
+
+Press OK on the club error screen to retry. For a persistent connection error, download `ea-relay.mjs` from the same GitHub build and run it using Node 24 on a computer on the Bar's Wi-Fi network.
+
+```sh
+node --use-env-proxy ea-relay.mjs
+```
+
+Paste the address printed by the helper into **EA relay** in the BUSY Apps tab and restart FC Clubs Bar. The helper fetches the club record and roster from EA while it runs. Clear **EA relay** and restart to connect directly again.
+
 ## Planned session tracking
 
 - Use the physical Start/Pause button to start and end a session.

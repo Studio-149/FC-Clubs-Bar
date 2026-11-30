@@ -1,4 +1,5 @@
-const eaApi = "https://proclubs.ea.com/api/fc";
+export const eaOrigin = "https://proclubs.ea.com";
+const eaApi = `${eaOrigin}/api/fc`;
 const edition = "fc27";
 const platform = "common-gen5";
 

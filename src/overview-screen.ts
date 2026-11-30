@@ -2,7 +2,7 @@ import type { DisplayDrawParams } from "@busy-app/busy-lib";
 import type { ClubRecord, PlayerStats } from "@shared/ea-discovery";
 import type { ClubSetup } from "@shared/setup-value";
 
-export type Pending<T> = { state: "loading" | "unavailable" } | { state: "ready"; data: T };
+export type Pending<T> = { state: "loading" } | { state: "unavailable"; reason: string } | { state: "ready"; data: T };
 export type Overview = {
   selection: ClubSetup;
   club: Pending<ClubRecord>;
@@ -244,7 +244,8 @@ export function overviewScreen(view: Overview): ScreenElements {
 
   const loading = club.state === "loading";
   return [background(fills.blue), frontName(selection.club.name, 65),
-    frontText("status", loading ? "LOADING EA" : "EA UNAVAILABLE", 4, 7, 65, "small", loading ? theme.ice : theme.amber, "top_left"), title,
-    rear("line-1", loading ? "Loading club stats..." : "EA club stats unavailable", 22, "small"),
+    frontText("status", loading ? "LOADING EA" : club.reason, 4, 7, 65, "small", loading ? theme.ice : theme.amber, "top_left"), title,
+    rear("line-1", loading ? "Loading club stats..." : club.reason, 22, "small"),
+    ...(!loading ? [rear("retry-hint", "OK to retry", 32, "tiny", muted)] : []),
     rear("subtitle", "FAVORITE", 39, "small", muted), favorite, rear("hint", hint, 67, "small", muted)];
 }

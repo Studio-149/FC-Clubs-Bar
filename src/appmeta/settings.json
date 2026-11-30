@@ -8,6 +8,13 @@
       "description": "Replace this field with the value from the FC Clubs Bar setup page, then start or restart the app.",
       "default": "",
       "max_length": 255
+    },
+    "ea_relay": {
+      "type": "string",
+      "label": "EA relay",
+      "description": "Optional. Paste the local address printed by the FC Clubs EA helper if the Bar cannot reach EA.",
+      "default": "",
+      "max_length": 64
     }
   }
 }
