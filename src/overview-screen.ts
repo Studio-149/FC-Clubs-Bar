@@ -67,8 +67,9 @@ function strip(id: string, x: number, y: number, width: number, color: string, d
 function progress(id: string, x: number, y: number, width: number, value: number, color: string, display: "front" | "back" = "front") {
   const track = display === "front" ? theme.track : "#333333FF";
   const filled = Math.round(width * value / 100);
-  const elements = [strip(`${id}-track`, x, y, width, track, display)];
+  const elements: ScreenElements = [];
   if (filled > 0) elements.push(strip(id, x, y, filled, color, display));
+  if (filled < width) elements.push(strip(`${id}-track`, x + filled, y, width - filled, track, display));
   return elements;
 }
 
