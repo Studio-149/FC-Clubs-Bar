@@ -1,7 +1,9 @@
 import { device } from "@shared/device";
+import { loadClubRecord, loadPlayerStats, type PlayerStats } from "@shared/ea-discovery";
 import { decodeSetupValue, type ClubSetup } from "@shared/setup-value";
 import manifest from "./appmeta/manifest.json";
 import settings from "./appmeta/settings.json";
+import { messageScreen, overviewScreen, type Overview, type Pending } from "./overview-screen";
 
 type SetupScreen =
   | { kind: "configured"; selection: ClubSetup }
@@ -25,54 +27,93 @@ async function readSetup(): Promise<SetupScreen> {
   }
 }
 
-type RearFont = "small" | "normal" | "bold" | "global";
+const maxEaBodyBytes = 32 * 1024;
 
-function rearLine(id: string, text: string, y: number, font: RearFont, color = "#FFFFFFFF") {
-  return { id, text, font, color, x: 6, y, width: 136, align: "top_left" as const, type: "text" as const, display: "back" as const };
+async function readEa(url: string): Promise<unknown> {
+  const response = await fetch(url, { headers: { Accept: "application/json", Referer: "https://www.ea.com/" } });
+  const length = Number(response.headers.get("content-length"));
+  if (!response.ok || length > maxEaBodyBytes) {
+    await response.body?.getReader().cancel();
+    if (!response.ok) throw new Error(`EA HTTP ${response.status}`);
+    throw new Error("EA response exceeds the overview size limit");
+  }
+  return response.json();
 }
 
-function nameFont(text: string): RearFont {
-  return /[^\x20-\x7e]/.test(text) ? "global" : "normal";
+async function receive<T>(label: string, load: () => Promise<T>): Promise<Pending<T>> {
+  try {
+    return { state: "ready", data: await load() };
+  } catch (error) {
+    console.warn(`${manifest.id} ${label}: ${String(error)}`);
+    return { state: "unavailable" };
+  }
 }
 
-async function draw(screen: SetupScreen): Promise<void> {
-  const front = {
-    id: "status",
-    type: "text" as const,
-    text: screen.kind === "configured" ? "FC CLUBS" : "SETUP",
-    color: screen.kind === "configured" ? "#BEF377FF" : "#FFD88BFF",
-    font: "bold" as const,
-    align: "center" as const,
-    x: 36,
-    y: 8,
-  };
-
-  const rear = screen.kind === "configured"
-    ? [
-      rearLine("club-label", "CLUB", 7, "small", "#B8B8B8FF"),
-      rearLine("club", screen.selection.club.name, 19, nameFont(screen.selection.club.name)),
-      rearLine("favorite-label", "FAVORITE", 43, "small", "#B8B8B8FF"),
-      rearLine("favorite", screen.selection.favorite, 55, nameFont(screen.selection.favorite)),
-    ]
-    : [
-      rearLine("notice", screen.heading, 8, "bold"),
-      ...screen.lines.map((line, index) => rearLine(`help-${index}`, line, 27 + 11 * index, "small")),
-    ];
-
-  await device.DisplayDraw({ application_name: manifest.id, priority: 50, elements: [front, ...rear] });
+function favoriteFirst(players: PlayerStats[], name: string): PlayerStats[] {
+  const at = players.findIndex((player) => player.name === name);
+  if (at > 0) players.unshift(...players.splice(at, 1));
+  return players;
 }
 
 function main(): void {
   let stopped = false;
+  let drawing = false;
+  let redrawQueued = false;
+  let message: Extract<SetupScreen, { kind: "message" }> | undefined;
+  let overview: Overview | undefined;
+
+  function redraw(): void {
+    if (stopped) return;
+    if (drawing) {
+      redrawQueued = true;
+      return;
+    }
+    const elements = overview ? overviewScreen(overview) : message && messageScreen(message.heading, message.lines);
+    if (!elements) return;
+    drawing = true;
+    void device.DisplayDraw({ application_name: manifest.id, priority: 50, elements })
+      .catch((error: unknown) => console.error(`${manifest.id}: ${String(error)}`))
+      .finally(() => {
+        drawing = false;
+        if (!redrawQueued) return;
+        redrawQueued = false;
+        redraw();
+      });
+  }
+
   const unbind = listen("input", (event) => {
-    if (stopped || event.key !== "back" || event.action !== "short") return;
-    stopped = true;
-    setTimeout(unbind, 0);
+    if (stopped) return;
+    if (event.key === "back" && event.action === "short") {
+      stopped = true;
+      setTimeout(unbind, 0);
+    } else if (event.key === "encoder" && overview?.players.state === "ready" && overview.players.data.length) {
+      const pages = overview.players.data.length + 1;
+      overview.page = (overview.page + event.delta + pages) % pages;
+      redraw();
+    }
   });
 
-  void readSetup().then(async (screen) => {
-    if (!stopped) await draw(screen);
-  }).catch((error: unknown) => console.error(`${manifest.id}: ${String(error)}`));
+  async function load(): Promise<void> {
+    const setup = await readSetup();
+    if (stopped) return;
+    if (setup.kind === "message") {
+      message = setup;
+      redraw();
+      return;
+    }
+
+    const selection = setup.selection;
+    const view: Overview = { selection, club: { state: "loading" }, players: { state: "loading" }, page: 0 };
+    overview = view;
+    redraw();
+    view.club = await receive("club stats", () => loadClubRecord(readEa, selection.club));
+    if (stopped) return;
+    redraw();
+    view.players = await receive("player stats", async () => favoriteFirst(await loadPlayerStats(readEa, selection.club), selection.favorite));
+    redraw();
+  }
+
+  void load().catch((error: unknown) => console.error(`${manifest.id}: ${String(error)}`));
 }
 
 main();

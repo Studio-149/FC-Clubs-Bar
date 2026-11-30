@@ -14,13 +14,18 @@ npm run setup
 
 1. Upload `dist/dev.studio149.fcclubsbar.tgz` in the **Apps** tab of the BUSY Bar web interface.
 2. Open `http://127.0.0.1:4173` on the computer running the setup page. Search by club name or paste an official EA Clubs overview link. Choose the club and a favorite player, then click **Copy value**.
-3. Open **Apps → FC Clubs Bar** in the BUSY web interface. Replace the contents of **Club setup** with the copied value, then start or restart the app. The rear display shows the saved club and favorite. Short Back exits.
+3. Open **Apps → FC Clubs Bar** in the BUSY web interface. Replace the contents of **Club setup** with the copied value, then start or restart the app.
 
 The setup page reads live EA data for FC27 on `common-gen5`. It runs on your computer and hands one setting to the Bar. Set `FC_CLUBS_SETUP_PORT` to use a different local port. [Setup design](docs/SETUP.md) · [BUSY app management](https://docs.busy.app/bar/apps-and-integrations/manage-apps)
 
+## Club and player overview
+
+The Bar fetches the club's W/D/L record and current roster from EA when the app starts. The front shows the record and the rear shows the club and saved favorite. Turn the wheel clockwise to see the favorite first, then browse other players and return to the club. Player pages show goals and assists on the rear plus shot conversion, pass success, or tackle success where available for the player's position. Short Back exits.
+
+The current build uses the same **Club setup** value as version 0.1.0. Upload a newer package through **Update app** in the BUSY Apps tab to carry the selection forward.
+
 ## Planned session tracking
 
-- Show overall club statistics and browse the squad, with position-appropriate statistics for the favorite player.
 - Use the physical Start/Pause button to start and end a session.
 - Check completed league, playoff, and friendly matches about once a minute while the app is open.
 - Show the club's wins, draws, and losses and the players' position-appropriate stats. Outside a session, show overall club and player stats.

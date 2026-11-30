@@ -12,4 +12,4 @@ After uploading the app, open the FC Clubs setup page. Search for a club by name
 
 BUSY's built-in app settings are generated from a schema. A dedicated page can add search results and a roster picker outside that form. The checked EA endpoint returned JSON to a server request and HTTP 403 when the request carried an outside web origin. The setup page should use a server-side EA request. [BUSY app settings](https://docs.busy.app/bar/dev/js-apps/build#settings)
 
-The setup value contains the chosen club name, edition, platform, club ID, and favorite player name. The versioned value fits the 255-byte limit of a BUSY settings string. The Bar reads it on startup and displays the saved selection on the rear screen. [BUSY settings schema](https://developer.busy.app/javascript-applications-settings-schema.html)
+The setup value contains the chosen club name, edition, platform, club ID, and favorite player name. The versioned value fits the 255-byte limit of a BUSY settings string. The Bar uses it on startup to load the EA club and player overview. [BUSY settings schema](https://developer.busy.app/javascript-applications-settings-schema.html)
