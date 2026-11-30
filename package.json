@@ -1,7 +1,7 @@
 {
   "name": "fc-clubs-bar",
   "private": true,
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Club and player stats on BUSY Bar",
   "author": "Studio 149",
   "type": "module",

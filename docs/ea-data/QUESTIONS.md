@@ -8,7 +8,7 @@
 ## Sessions and device testing
 
 - Should the automatic late-result follow-up be enabled by default? How soon after End should it check, and how long should it keep checking?
-- On the physical Bar running firmware 1.5.1, can the discovery probe complete club lookup, roster lookup, and name search using its normal network connection?
+- Can the physical Bar complete direct club and roster requests on firmware that sends a single app-configured User-Agent? Test direct name search separately before relying on it in setup.
 
 ## EA examples
 

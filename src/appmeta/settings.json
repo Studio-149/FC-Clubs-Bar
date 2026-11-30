@@ -12,7 +12,7 @@
     "ea_relay": {
       "type": "string",
       "label": "EA relay",
-      "description": "Optional fallback when a direct EA request fails. Paste the address printed by the FC Clubs EA helper.",
+      "description": "Optional. Paste the local address printed by the FC Clubs EA helper if the Bar cannot reach EA.",
       "default": "",
       "max_length": 64
     }

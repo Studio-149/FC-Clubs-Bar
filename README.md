@@ -20,7 +20,7 @@ The setup page reads live EA data for FC27 on `common-gen5`. It runs on your com
 
 ## Club and player overview
 
-The Bar tries to fetch the club's W/D/L record and current roster directly from EA when the app starts. The front shows wins, draws, and losses in separate columns. Turn the wheel clockwise to open the favorite first, then browse the squad and return to the club. The front player page shows the player's name, goals, assists, and a position-specific percentage where available. The rear has room for full labels and the favorite indicator. Short Back exits.
+The Bar fetches the club's W/D/L record and current roster from EA when the app starts. The front shows wins, draws, and losses in separate columns. Turn the wheel clockwise to open the favorite first, then browse the squad and return to the club. The front player page shows the player's name, goals, assists, and a position-specific percentage where available. The rear has room for full labels and the favorite indicator. Short Back exits.
 
 Press the wheel once to see matches and win rate for the club, or appearances and goals plus assists per match for a player. Press it again to return to the overview. Turning the wheel opens the next overview. Club matches and win rate use the displayed W/D/L record. Player details appear when EA supplies appearances.
 
@@ -30,13 +30,15 @@ The current build uses the same **Club setup** value as version 0.1.0. Upload a 
 
 ## If the Bar cannot reach EA
 
+EA returned HTTP 403 to direct requests on the tested physical Bar running firmware 1.5.1. EA helper v2 loaded the stats on that Bar. [Hardware test results](docs/ea-data/README.md#available-evidence)
+
 Press OK on the club error screen to retry. For a persistent connection error, download `ea-relay-v2.mjs` from the same GitHub build and run it using Node 24 on a computer on the Bar's Wi-Fi network.
 
 ```sh
 node --use-env-proxy ea-relay-v2.mjs
 ```
 
-Paste the address printed by the helper into **EA relay** in the BUSY Apps tab and restart FC Clubs Bar. The Bar uses that address if a direct request fails. To check whether the direct connection works on your Bar, stop the helper and restart FC Clubs Bar. If the Bar displays an EA error, start the helper again and press OK on the club error screen.
+Paste the address printed by the helper into **EA relay** in the BUSY Apps tab and restart FC Clubs Bar. The helper fetches the club record and roster from EA while it runs. Clear **EA relay** and restart to connect directly again.
 
 ## Planned session tracking
 
