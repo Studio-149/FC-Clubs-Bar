@@ -9,6 +9,7 @@
 - The physical Bar loaded the saved club and reported EA unavailable. The 1.5.1 emulator timed out on both direct requests and loaded the live Mature Play FC record and roster through the local EA helper. After starting a stopped helper, pressing OK on the emulator recovered the stats.
 - The Bar reached the helper on the physical test network. Both upstream requests returned HTTP 403 to the helper. The first helper build reported those responses as 502. A curl check on the same Mac ended with an HTTP/2 stream error before any status arrived. The revised helper uses the FC Clubs iOS provider headers and passes through EA's HTTP status.
 - The hardware retest confirmed that FC Clubs Bar v0.3.1 displayed live favorite-player stats on a physical BUSY Bar running firmware 1.5.1 with EA helper v2 on the Mac.
+- The same physical Bar received HTTP 403 with the v0.3.1 direct connection. The v0.3.2 review build supplies the EA headers used by helper v2 through the Bar's fetch API. Firmware 1.5.1 sends its defaults before the app headers. Physical validation of the new direct request is pending. [Firmware request headers](https://github.com/busy-app/busybar-firmware/blob/2847aa037360490a2e7806fcc5c03f2ac3544bb3/lib/fetch/fetch.c#L232-L259)
 
 ## What to add here
 

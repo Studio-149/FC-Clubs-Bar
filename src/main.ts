@@ -26,7 +26,7 @@ async function readSetup(): Promise<SetupScreen> {
     const relayValue = typeof values.ea_relay === "string" ? values.ea_relay.trim() : "";
     const relay = parseRelayAddress(relayValue);
     if (relayValue && !relay) {
-      return { kind: "message", heading: "Check EA relay", lines: ["Paste the helper address", "into EA relay in BUSY web", "then restart the app"] };
+      console.warn(`${manifest.id}: Invalid EA relay fallback address`);
     }
     return { kind: "configured", selection, relay };
   } catch {
@@ -35,9 +35,15 @@ async function readSetup(): Promise<SetupScreen> {
 }
 
 const maxEaBodyBytes = 32 * 1024;
+const eaClientUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 
 async function readEa(url: string): Promise<unknown> {
-  const response = await fetch(url, { headers: { "Accept-Encoding": "identity", Referer: "https://www.ea.com/" } });
+  const headers: Record<string, string> = { "Accept-Encoding": "identity", Referer: "https://www.ea.com/" };
+  if (url.startsWith(`${eaOrigin}/`)) {
+    headers.Accept = "application/json";
+    headers["User-Agent"] = eaClientUserAgent;
+  }
+  const response = await fetch(url, { headers });
   const length = Number(response.headers.get("content-length"));
   if (!response.ok || length > maxEaBodyBytes) {
     await response.body?.getReader().cancel();
@@ -129,22 +135,35 @@ function main(): void {
     }
   });
 
+  async function readStats(url: string): Promise<unknown> {
+    try {
+      return await readEa(url);
+    } catch (directError) {
+      if (!relay || stopped) throw directError;
+      try {
+        return await readEa(url.replace(eaOrigin, relay));
+      } catch (relayError) {
+        console.warn(`${manifest.id} EA relay fallback: ${String(relayError)}`);
+        throw directError;
+      }
+    }
+  }
+
   async function loadStats(view: Overview): Promise<void> {
     if (stopped || fetching) return;
     fetching = true;
-    const read = (url: string) => readEa(relay ? url.replace(eaOrigin, relay) : url);
     const { club, favorite } = view.selection;
     try {
       if (view.club.state !== "ready") {
         view.club = { state: "loading" };
         redraw();
-        view.club = await receive("club stats", () => loadClubRecord(read, club));
+        view.club = await receive("club stats", () => loadClubRecord(readStats, club));
       }
       if (stopped) return;
       if (view.players.state !== "ready") {
         view.players = { state: "loading" };
         redraw();
-        view.players = await receive("player stats", async () => favoriteFirst(await loadPlayerStats(read, club), favorite));
+        view.players = await receive("player stats", async () => favoriteFirst(await loadPlayerStats(readStats, club), favorite));
       }
     } finally {
       fetching = false;
