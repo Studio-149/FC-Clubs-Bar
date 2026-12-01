@@ -64,11 +64,10 @@ function showClubs({ clubs, partial }) {
   else status(findStatus, clubs.length === 1 ? "1 matching club" : `${clubs.length} matching clubs`);
 }
 
-function showSetupValue(value) {
+function setSetupValue(value) {
   setupValue.value = value ?? "";
   save.hidden = !value;
   status(copyStatus, "");
-  status(rosterStatus, value ? "" : "This player's name cannot fit in the Bar's setup field. Choose another player.", !value);
 }
 
 function showRoster({ club, players: rosterPlayers }) {
@@ -83,13 +82,16 @@ function showRoster({ club, players: rosterPlayers }) {
     radio.value = player.name;
     const name = document.createElement("span");
     name.textContent = player.name;
-    radio.addEventListener("change", () => showSetupValue(player.setupValue));
+    radio.addEventListener("change", () => {
+      const value = player.setupValue;
+      setSetupValue(value);
+      status(rosterStatus, value ? "" : "This player's name cannot fit in the Bar's setup field. Choose another player.", !value);
+    });
     label.append(radio, name);
     players.append(label);
   }
 
-  setupValue.value = "";
-  save.hidden = true;
+  setSetupValue("");
   roster.hidden = rosterPlayers.length === 0;
   status(rosterStatus, rosterPlayers.length ? "" : "EA lists no players for this club. Try another club.");
   find.hidden = true;
@@ -114,10 +116,9 @@ document.querySelector("#open-link").addEventListener("submit", (event) => {
 
 document.querySelector("#change-club").addEventListener("click", () => {
   favorite.hidden = true;
-  save.hidden = true;
-  setupValue.value = "";
+  setSetupValue("");
   find.hidden = false;
-  findStatus.textContent = "";
+  status(findStatus, "");
   clubName.focus();
 });
 

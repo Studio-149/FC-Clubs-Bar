@@ -5,11 +5,11 @@ import manifest from "./appmeta/manifest.json";
 import settings from "./appmeta/settings.json";
 import { hasDetails, messageScreen, overviewScreen, type Overview, type Pending } from "./overview-screen";
 
-type SetupScreen =
-  | { kind: "configured"; selection: ClubSetup; relay?: string }
-  | { kind: "message"; heading: string; lines: string[] };
+type SetupMessage = { kind: "message"; heading: string; lines: string[] };
+type SetupResult = SetupMessage | { kind: "configured"; selection: ClubSetup; relay?: string };
+type ActiveOverview = { kind: "overview"; view: Overview; relay?: string };
 
-async function readSetup(): Promise<SetupScreen> {
+async function readSetup(): Promise<SetupResult> {
   try {
     const { version, values } = await device.AppsSettingsGet({ app_id: manifest.id });
     if (version !== settings.version || typeof values.club_setup !== "string") throw new Error("Unknown settings");
@@ -40,7 +40,7 @@ async function readEa(url: string): Promise<unknown> {
   const response = await fetch(url, { headers: { "Accept-Encoding": "identity", Referer: "https://www.ea.com/" } });
   const length = Number(response.headers.get("content-length"));
   if (!response.ok || length > maxEaBodyBytes) {
-    await response.body?.getReader().cancel();
+    await response.body?.getReader().cancel().catch(() => {});
     if (!response.ok) throw new Error(`EA HTTP ${response.status}`);
     throw new Error("EA response exceeds the overview size limit");
   }
@@ -52,7 +52,7 @@ async function receive<T>(label: string, load: () => Promise<T>): Promise<Pendin
     return { state: "ready", data: await load() };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    console.warn(`${manifest.id} ${label}: ${reason}`);
+    console.error(`${manifest.id} ${label}: ${reason}`);
     const status = /^EA HTTP \d{3}$/.test(reason) ? reason : undefined;
     if (status) return { state: "unavailable", reason: status };
     if (/timeout|timed out/i.test(reason)) return { state: "unavailable", reason: "EA TIMEOUT" };
@@ -73,9 +73,7 @@ function main(): void {
   let drawing = false;
   let redrawQueued = false;
   let drawn = new Set<string>();
-  let message: Extract<SetupScreen, { kind: "message" }> | undefined;
-  let overview: Overview | undefined;
-  let relay: string | undefined;
+  let screen: SetupMessage | ActiveOverview | undefined;
   let fetching = false;
 
   async function draw(elements: ReturnType<typeof overviewScreen>): Promise<void> {
@@ -91,13 +89,14 @@ function main(): void {
   }
 
   function redraw(): void {
-    if (stopped) return;
+    if (stopped || !screen) return;
     if (drawing) {
       redrawQueued = true;
       return;
     }
-    const elements = overview ? overviewScreen(overview) : message && messageScreen(message.heading, message.lines);
-    if (!elements) return;
+    const elements = screen.kind === "overview"
+      ? overviewScreen(screen.view)
+      : messageScreen(screen.heading, screen.lines);
     drawing = true;
     void draw(elements)
       .catch((error: unknown) => console.error(`${manifest.id}: ${String(error)}`))
@@ -113,23 +112,29 @@ function main(): void {
     if (stopped) return;
     if (event.key === "back" && event.action === "short") {
       stopped = true;
+      // Releasing the last listener can terminate the JS app.
       setTimeout(unbind, 0);
-    } else if (event.key === "ok" && event.action === "short" && overview) {
-      if (overview.page === 0 && overview.club.state === "unavailable") {
-        void loadStats(overview);
-      } else if (hasDetails(overview)) {
-        overview.details = !overview.details;
+      return;
+    }
+    if (screen?.kind !== "overview") return;
+
+    const { view } = screen;
+    if (event.key === "ok" && event.action === "short") {
+      if (view.page === 0 && view.club.state === "unavailable") {
+        void loadStats(screen);
+      } else if (hasDetails(view)) {
+        view.details = !view.details;
         redraw();
       }
-    } else if (event.key === "encoder" && overview?.players.state === "ready" && overview.players.data.length) {
-      const pages = overview.players.data.length + 1;
-      overview.page = (overview.page + event.delta + pages) % pages;
-      overview.details = false;
+    } else if (event.key === "encoder" && view.players.state === "ready" && view.players.data.length) {
+      const pages = view.players.data.length + 1;
+      view.page = (view.page + event.delta + pages) % pages;
+      view.details = false;
       redraw();
     }
   });
 
-  async function loadStats(view: Overview): Promise<void> {
+  async function loadStats({ view, relay }: ActiveOverview): Promise<void> {
     if (stopped || fetching) return;
     fetching = true;
     const read = (url: string) => readEa(relay ? url.replace(eaOrigin, relay) : url);
@@ -156,15 +161,17 @@ function main(): void {
     const setup = await readSetup();
     if (stopped) return;
     if (setup.kind === "message") {
-      message = setup;
+      screen = setup;
       redraw();
       return;
     }
 
-    relay = setup.relay;
-    const view: Overview = { selection: setup.selection, club: { state: "loading" }, players: { state: "loading" }, page: 0, details: false };
-    overview = view;
-    await loadStats(view);
+    screen = {
+      kind: "overview",
+      relay: setup.relay,
+      view: { selection: setup.selection, club: { state: "loading" }, players: { state: "loading" }, page: 0, details: false },
+    };
+    await loadStats(screen);
   }
 
   void load().catch((error: unknown) => console.error(`${manifest.id}: ${String(error)}`));

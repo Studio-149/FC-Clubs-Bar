@@ -2,6 +2,8 @@
 
 Start each BUSY task with [the current BUSY agent instructions](https://go.busy.app/agents). Verify the intended firmware API before adding device calls.
 
+Read the [development handoff](docs/DEVELOPMENT.md) for the review build status, verification and remaining work.
+
 - Node 24 runs the browser setup server and build tools. `src/main.ts` and the shared modules it imports run in the Bar's embedded JerryScript. Keep Node and browser APIs out of those modules.
 - Keep the app independently buildable with the locked dependencies. Run `npm ci`, `npm test`, `npm run typecheck`, and `npm run build`.
 - The native app reads its own `Club setup` field through `AppsSettingsGet` on startup. Keep the encoded value compatible with the firmware's 255-byte string limit. User edits happen in the BUSY Apps tab.

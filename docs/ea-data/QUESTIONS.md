@@ -1,14 +1,17 @@
 # Open questions
 
+These are checkpoints for a future restart of the project. The review build targets FC27 on `common-gen5`, with one saved club and favorite.
+
 ## Club setup
 
-- Where should the dedicated one-paste setup page run when it is ready for a public release? The review build runs locally. [Setup design](../SETUP.md)
-- Should the first release target the mobile app's current FC27 `common-gen5` contract? Are any other editions or platforms needed at launch?
+- Where should the dedicated setup page run if a public release proceeds? The review flow uses a local browser page. [Setup design](../SETUP.md)
+- Does a future release need any editions or platforms beyond the verified FC27 current-gen data path?
 
 ## Sessions and device testing
 
 - Should the automatic late-result follow-up be enabled by default? How soon after End should it check, and how long should it keep checking?
-- Can the physical Bar complete direct club and roster requests on firmware that sends a single app-configured User-Agent? Test direct name search separately before relying on it in setup.
+- What is returning the 403 to the physical Bar? Capture its direct response first, then test on-device header replacement if BUSY supports it. [Hardware diagnostic](BUSY-FETCH.md)
+- Is a manual refresh of the last session summary useful? Holding OK is a candidate interaction.
 
 ## EA examples
 

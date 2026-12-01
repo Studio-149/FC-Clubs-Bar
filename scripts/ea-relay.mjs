@@ -76,14 +76,23 @@ const server = createServer(async (request, response) => {
       return;
     }
     if (Number(upstream.headers.get("content-length")) > maxBodyBytes) {
-      await upstream.body?.cancel();
+      await upstream.body?.cancel().catch(() => {});
       throw new Error("EA response is too large for the Bar");
     }
-    const body = Buffer.from(await upstream.arrayBuffer());
-    if (body.length > maxBodyBytes || !/^application\/json\b/i.test(upstream.headers.get("content-type") ?? "")) {
+    if (!upstream.body || !/^application\/json\b/i.test(upstream.headers.get("content-type") ?? "")) {
+      await upstream.body?.cancel().catch(() => {});
       throw new Error("Unexpected EA response");
     }
-    send(response, 200, body);
+
+    // The decoded body can be larger than its advertised size after decompression.
+    const chunks = [];
+    let length = 0;
+    for await (const chunk of upstream.body) {
+      length += chunk.byteLength;
+      if (length > maxBodyBytes) throw new Error("EA response is too large for the Bar");
+      chunks.push(chunk);
+    }
+    send(response, 200, Buffer.concat(chunks, length));
   } catch (error) {
     if (deadline.aborted) {
       console.error(`EA ${url.pathname}: request timed out`);
